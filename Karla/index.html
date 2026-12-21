@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -428,4 +427,288 @@
     }
 
     function getAvailableStageSize() {
-      const rect = els.viewport.g
+      const rect = els.viewport.getBoundingClientRect();
+      const padX = window.innerWidth >= 1024 ? 192 : (window.innerWidth >= 640 ? 160 : 112);
+      const padY = window.innerWidth >= 640 ? 40 : 24;
+      return {
+        width: Math.max(200, rect.width - padX),
+        height: Math.max(200, rect.height - padY),
+      };
+    }
+
+    // Silently preload adjacent pages (page - 1 and page + 1)
+    function preloadAdjacentPages(pageNum) {
+      [pageNum - 1, pageNum + 1].forEach((p) => {
+        if (p >= 1 && p <= state.totalPages) {
+          const url = getEncodedImageUrl(p);
+          if (!state.preloadCache.has(url)) {
+            const img = new Image();
+            img.src = url;
+            state.preloadCache.set(url, img);
+          }
+        }
+      });
+    }
+
+    function renderCurrentPage() {
+      state.panX = 0;
+      state.panY = 0;
+      updateControlsUI();
+      saveProgress(state.currentPage);
+      els.pageError.classList.add('hidden');
+
+      const renderingPage = state.currentPage;
+      const rawName = getRawFilename(renderingPage);
+      const encodedUrl = getEncodedImageUrl(renderingPage);
+      const avail = getAvailableStageSize();
+
+      els.pageLoading.classList.remove('hidden');
+      els.pageLoading.classList.add('flex');
+      els.pageFrame.classList.add('hidden');
+
+      const img = new Image();
+      img.onload = () => {
+        if (state.currentPage !== renderingPage) return;
+
+        const scale = Math.min(avail.width / img.naturalWidth, avail.height / img.naturalHeight);
+        img.style.width = `${Math.floor(img.naturalWidth * scale)}px`;
+        img.style.height = `${Math.floor(img.naturalHeight * scale)}px`;
+        img.className = 'block select-none pointer-events-none';
+        img.alt = `${CONFIG.title} — Page ${renderingPage}`;
+
+        els.pageLoading.classList.add('hidden');
+        els.pageLoading.classList.remove('flex');
+        els.pageFrame.classList.remove('hidden');
+        els.pageFrame.innerHTML = '';
+        els.pageFrame.appendChild(img);
+        applyPageAnimation();
+        preloadAdjacentPages(renderingPage);
+      };
+
+      img.onerror = () => {
+        if (state.currentPage !== renderingPage) return;
+        els.pageLoading.classList.add('hidden');
+        els.pageLoading.classList.remove('flex');
+        els.pageFrame.classList.add('hidden');
+        els.errorFilename.textContent = rawName;
+        els.pageError.classList.remove('hidden');
+      };
+
+      img.src = encodedUrl;
+    }
+
+    function goToPage(target, direction = 'fade') {
+      const clamped = Math.max(1, Math.min(state.totalPages, target));
+      if (clamped === state.currentPage) {
+        updateControlsUI();
+        return;
+      }
+      state.lastDirection = direction;
+      state.currentPage = clamped;
+      renderCurrentPage();
+    }
+
+    function nextPage() {
+      if (state.currentPage < state.totalPages) {
+        goToPage(state.currentPage + 1, 'next');
+      }
+    }
+
+    function prevPage() {
+      if (state.currentPage > 1) {
+        goToPage(state.currentPage - 1, 'prev');
+      }
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    // =========================================================================
+    //  EVENT LISTENERS
+    // =========================================================================
+    els.btnPrev.addEventListener('click', prevPage);
+    els.btnNext.addEventListener('click', nextPage);
+    els.btnRetry.addEventListener('click', renderCurrentPage);
+
+    // Editable Page Input Jump
+    els.pageInput.addEventListener('change', () => {
+      const val = parseInt(els.pageInput.value, 10);
+      if (!isNaN(val)) goToPage(val, val > state.currentPage ? 'next' : 'prev');
+      else els.pageInput.value = state.currentPage;
+      els.pageInput.blur();
+    });
+    els.pageInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') els.pageInput.dispatchEvent(new Event('change'));
+      e.stopPropagation();
+    });
+
+    // Range Slider Scrubber
+    els.pageScrubber.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val)) goToPage(val, val > state.currentPage ? 'next' : 'prev');
+    });
+
+    // Zoom Buttons
+    els.btnZoomIn.addEventListener('click', () => setZoom(state.zoom + state.zoomStep));
+    els.btnZoomOut.addEventListener('click', () => setZoom(state.zoom - state.zoomStep));
+    els.btnZoomReset.addEventListener('click', () => setZoom(1));
+
+    // Mouse Wheel Zoom (Ctrl+wheel or wheel while zoomed)
+    els.viewport.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || state.zoom > 1.01) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.25 : -0.25;
+        setZoom(state.zoom + delta);
+      }
+    }, { passive: false });
+
+    // Double-Click to Toggle 100% <-> 200% Zoom
+    els.viewport.addEventListener('dblclick', () => {
+      setZoom(state.zoom > 1.05 ? 1 : 2);
+    });
+
+    // Mouse Click-and-Drag to Pan when Zoomed
+    els.viewport.addEventListener('mousedown', (e) => {
+      if (state.zoom <= 1.01) return;
+      state.isPanning = true;
+      state.panStartX = e.clientX - state.panX;
+      state.panStartY = e.clientY - state.panY;
+      els.viewport.classList.add('is-panning');
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!state.isPanning) return;
+      state.panX = e.clientX - state.panStartX;
+      state.panY = e.clientY - state.panStartY;
+      applyZoomPan();
+    });
+    window.addEventListener('mouseup', () => {
+      if (!state.isPanning) return;
+      state.isPanning = false;
+      els.viewport.classList.remove('is-panning');
+    });
+
+    // Touch Swipe (at 100% zoom), One-Finger Pan (when zoomed), and Double-Tap Zoom
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let lastTapTime = 0;
+
+    els.viewport.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      const now = Date.now();
+      if (now - lastTapTime < 280) {
+        setZoom(state.zoom > 1.05 ? 1 : 2);
+        lastTapTime = 0;
+        return;
+      }
+      lastTapTime = now;
+
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+
+      if (state.zoom > 1.01) {
+        state.isPanning = true;
+        state.panStartX = touchStartX - state.panX;
+        state.panStartY = touchStartY - state.panY;
+      }
+    }, { passive: true });
+
+    els.viewport.addEventListener('touchmove', (e) => {
+      if (!state.isPanning || e.touches.length !== 1) return;
+      state.panX = e.touches[0].clientX - state.panStartX;
+      state.panY = e.touches[0].clientY - state.panStartY;
+      applyZoomPan();
+    }, { passive: true });
+
+    els.viewport.addEventListener('touchend', (e) => {
+      if (state.isPanning) {
+        state.isPanning = false;
+        return;
+      }
+      if (state.zoom > 1.01 || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        if (dx < 0) nextPage();
+        else prevPage();
+      }
+    }, { passive: true });
+
+    // Light / Dark Canvas Stage Toggle
+    els.btnStageBg.addEventListener('click', () => {
+      state.lightStage = !state.lightStage;
+      els.viewerStage.classList.toggle('bg-stage-bg', !state.lightStage);
+      els.viewerStage.classList.toggle('bg-slate-100', state.lightStage);
+      els.iconSun.classList.toggle('hidden', state.lightStage);
+      els.iconMoon.classList.toggle('hidden', !state.lightStage);
+    });
+
+    // Fullscreen Toggle
+    els.btnFullscreen.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+      const isFs = Boolean(document.fullscreenElement);
+      els.iconFsEnter.classList.toggle('hidden', isFs);
+      els.iconFsExit.classList.toggle('hidden', !isFs);
+    });
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextPage();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevPage();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        goToPage(1, 'prev');
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        goToPage(state.totalPages, 'next');
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        setZoom(state.zoom + state.zoomStep);
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        setZoom(state.zoom - state.zoomStep);
+      } else if (e.key === '0') {
+        e.preventDefault();
+        setZoom(1);
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        toggleFullscreen();
+      }
+    });
+
+    // Responsive Resize
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        state.lastDirection = 'fade';
+        renderCurrentPage();
+      }, 140);
+    });
+
+    // =========================================================================
+    //  INITIALIZATION
+    // =========================================================================
+    window.addEventListener('load', () => {
+      document.title = CONFIG.title;
+      els.headerTitle.textContent = CONFIG.title;
+      els.headerSubtitle.textContent = CONFIG.subtitle || '';
+      if (!CONFIG.subtitle) els.headerSubtitle.classList.add('hidden');
+
+      state.totalPages = CONFIG.totalPages;
+      state.currentPage = loadSavedProgress(state.totalPages);
+      renderCurrentPage();
+    });
+  </script>
+</body>
+</html>
