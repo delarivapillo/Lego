@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LEGO Building Instructions</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: {
+              bg: '#0d0f14',
+              bar: '#161a23',
+              elevated: '#1f2533',
+              gold: '#f5c542',
+              goldHover: '#ffd45e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      background-color: #0d0f14;
+      color: #f3f4f6;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Crisp page transition animations */
+    @keyframes pageInNext {
+      from { opacity: 0; transform: translateX(16px) scale(0.992); }
+      to   { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes pageInPrev {
+      from { opacity: 0; transform: translateX(-16px) scale(0.992); }
+      to   { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes pageInFade {
+      from { opacity: 0; transform: scale(0.988); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    .anim-next { animation: pageInNext 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-prev { animation: pageInPrev 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-fade { animation: pageInFade 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* Hide number input spinners */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Custom range scrubber */
+    input[type="range"].page-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].page-scrubber::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    input[type="range"].page-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #f5c542;
+      border: 2px solid #0d0f14;
+      margin-top: -5px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      transition: transform 150ms ease;
+    }
+    input[type="range"].page-scrubber::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].page-scrubber::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    input[type="range"].page-scrubber::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #f5c542;
+      border: 2px solid #0d0f14;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Panning cursors */
+    .can-pan { cursor: grab; }
+    .is-panning { cursor: grabbing !important; }
+  </style>
+</head>
+<body class="h-[100dvh] w-screen overflow-hidden flex flex-col bg-obsidian-bg text-[#f3f4f6] select-none">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 opacity-0 translate-y-2 transition-all duration-300 px-4 py-2 rounded-full bg-obsidian-elevated/95 border border-white/15 text-xs font-semibold text-white shadow-2xl backdrop-blur-md">
+    Notification
+  </div>
+
+  <!-- Top Progress Line -->
+  <div class="w-full h-1 bg-obsidian-bar shrink-0 z-30">
+    <div id="top-progress-bar" class="h-full bg-obsidian-gold transition-all duration-300 ease-out" style="width: 0%"></div>
+  </div>
+
+  <!-- Header Bar -->
+  <header class="shrink-0 z-20 bg-obsidian-bar/95 backdrop-blur-md border-b border-white/10 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
+    <!-- Left: Brick Emblem + Set Title -->
+    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-obsidian-gold/15 border border-obsidian-gold/30 flex items-center justify-center text-obsidian-gold shrink-0">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="4" y="5" width="5" height="3" rx="1" />
+          <rect x="15" y="5" width="5" height="3" rx="1" />
+          <rect x="2" y="8" width="20" height="11" rx="2.5" />
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h1 id="header-title" class="text-sm sm:text-base font-bold text-white truncate leading-tight">Custom LEGO Build</h1>
+        <p id="header-subtitle" class="text-[11px] sm:text-xs text-slate-400 truncate leading-tight">Building Instructions</p>
+      </div>
+    </div>
+
+    <!-- Right: Local Test Button (Auto-hidden in production) + Controls -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <!-- Local PNG Tester (Only visible when Page_(1).png is missing AND not on github.io) -->
+      <div id="local-test-wrap" class="hidden items-center">
+        <button id="btn-test-pngs" type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-obsidian-gold/15 hover:bg-obsidian-gold/25 border border-obsidian-gold/40 text-obsidian-gold text-xs font-semibold transition-all active:scale-95"
+          title="Select your Page_(1).png, Page_(2).png... files to preview locally">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span class="hidden sm:inline">Test Local PNGs</span>
+          <span class="sm:hidden">Test</span>
+        </button>
+        <input id="input-local-pngs" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden" />
+      </div>
+
+      <!-- Zoom Controls -->
+      <div class="flex items-center bg-obsidian-elevated border border-white/10 rounded-xl p-0.5">
+        <button id="btn-zoom-out" type="button" aria-label="Zoom Out"
+          class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30"
+          title="Zoom Out (-)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7" />
+          </svg>
+        </button>
+        <button id="btn-zoom-reset" type="button"
+          class="px-1.5 sm:px-2 py-1 text-xs font-semibold text-slate-200 hover:text-white transition-colors min-w-[44px] text-center"
+          title="Reset Zoom (0)">
+          100%
+        </button>
+        <button id="btn-zoom-in" type="button" aria-label="Zoom In"
+          class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30"
+          title="Zoom In (+)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Light / Dark Stage Background Toggle -->
+      <button id="btn-stage-bg" type="button" aria-label="Toggle Light or Dark Stage"
+        class="p-2 rounded-xl bg-obsidian-elevated border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+        title="Toggle Light / Dark Backdrop">
+        <svg id="icon-sun" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.7-.7M6.34 6.34l-.7-.7m12.02 0l-.7.7M6.34 17.66l-.7.7M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg id="icon-moon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+
+      <!-- Fullscreen Toggle -->
+      <button id="btn-fullscreen" type="button" aria-label="Toggle Fullscreen"
+        class="p-2 rounded-xl bg-obsidian-elevated border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+        title="Toggle Fullscreen">
+        <svg id="icon-fs-enter" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+        </svg>
+        <svg id="icon-fs-exit" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 4v4H4M16 4v4h4M8 20v-4H4M16 20v-4h4" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Viewer Stage -->
+  <main id="viewer-stage" class="relative flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden bg-obsidian-bg transition-colors duration-300">
+
+    <!-- Left Navigation Arrow -->
+    <button id="btn-prev" type="button" aria-label="Previous Page"
+      class="absolute left-2 sm:left-4 lg:left-6 z-20 h-11 w-11 sm:h-14 sm:w-14 flex items-center justify-center rounded-2xl bg-obsidian-bar/85 border border-white/15 text-white shadow-2xl backdrop-blur-md hover:bg-obsidian-elevated hover:border-obsidian-gold/60 hover:text-obsidian-gold active:scale-95 transition-all disabled:opacity-20 disabled:pointer-events-none">
+      <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+      </svg>
+    </button>
+
+    <!-- Viewport Container (Handles Zoom, Pan, Swipe) -->
+    <div id="viewport" class="w-full h-full flex items-center justify-center overflow-hidden px-14 sm:px-20 lg:px-24 py-3 sm:py-5 touch-none">
+      <div id="pan-zoom-layer" class="relative flex items-center justify-center will-change-transform">
+        <!-- Loading Spinner -->
+        <div id="page-loading" class="hidden flex-col items-center justify-center gap-3 p-7 rounded-2xl bg-obsidian-bar/90 border border-white/10 shadow-2xl">
+          <div class="w-8 h-8 rounded-full border-2 border-obsidian-gold/30 border-t-obsidian-gold animate-spin"></div>
+          <span class="text-xs font-medium text-slate-300">Loading page...</span>
+        </div>
+
+        <!-- Instruction Page Frame -->
+        <div id="page-frame" class="relative rounded-2xl overflow-hidden shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-white/10 flex items-center justify-center">
+          <!-- Populated dynamically with <img> or Demo SVG -->
+        </div>
+
+        <!-- Missing Individual Page Error Card -->
+        <div id="page-error" class="hidden max-w-sm w-full rounded-2xl bg-obsidian-bar border border-rose-500/30 p-6 text-center shadow-2xl">
+          <div class="mx-auto mb-3 w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+            </svg>
+          </div>
+          <h2 class="text-sm font-bold text-white mb-1">Page Could Not Load</h2>
+          <p class="text-xs text-slate-400 mb-3">Expected image file was not found. Check the filename and capitalization:</p>
+          <code id="error-filename" class="block w-full px-3 py-2 rounded-xl bg-obsidian-bg border border-white/10 text-xs font-mono text-obsidian-gold break-all mb-4">
+            Page_(1).png
+          </code>
+          <button id="btn-retry" type="button" class="px-4 py-2 rounded-xl bg-obsidian-elevated hover:bg-white/10 border border-white/10 text-xs font-semibold text-white transition-colors">
+            Retry
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Navigation Arrow -->
+    <button id="btn-next" type="button" aria-label="Next Page"
+      class="absolute right-2 sm:right-4 lg:right-6 z-20 h-11 w-11 sm:h-14 sm:w-14 flex items-center justify-center rounded-2xl bg-obsidian-bar/85 border border-white/15 text-white shadow-2xl backdrop-blur-md hover:bg-obsidian-elevated hover:border-obsidian-gold/60 hover:text-obsidian-gold active:scale-95 transition-all disabled:opacity-20 disabled:pointer-events-none">
+      <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+      </svg>
+    </button>
+  </main>
+
+  <!-- Bottom Scrubber & Interactive Page Indicator -->
+  <footer class="shrink-0 z-20 bg-obsidian-bar/95 backdrop-blur-md border-t border-white/10 px-4 sm:px-6 py-2.5 sm:py-3 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-5">
+    <!-- Interactive Page Jump Pill -->
+    <div class="flex items-center gap-1.5 bg-obsidian-bg/90 border border-white/10 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-300 shrink-0">
+      <span class="text-slate-400">Page</span>
+      <input id="page-input" type="number" min="1" value="1" aria-label="Jump to page number"
+        class="w-11 text-center bg-obsidian-elevated text-white font-bold rounded-md py-0.5 border border-white/10 focus:outline-none focus:border-obsidian-gold" />
+      <span class="text-slate-500">/</span>
+      <span id="total-pages-label" class="font-semibold text-slate-200">6</span>
+    </div>
+
+    <!-- Draggable / Clickable Scrubber -->
+    <div class="w-full flex-1 flex items-center gap-3">
+      <span class="hidden sm:inline text-[11px] font-semibold text-slate-500 shrink-0">1</span>
+      <input id="page-scrubber" type="range" min="1" max="6" value="1" class="page-scrubber w-full" aria-label="Scrub through instruction pages" />
+      <span id="scrubber-end-label" class="hidden sm:inline text-[11px] font-semibold text-slate-500 shrink-0">6</span>
+    </div>
+
+    <!-- Subtle Hint on Desktop -->
+    <span class="hidden lg:inline text-[11px] text-slate-500 shrink-0">
+      Swipe or Arrows · Double-click to Zoom
+    </span>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION SCRIPT                                                      -->
+  <!-- ======================================================================= -->
+  <script>
+    /**
+     * =========================================================================
+     *  CONFIGURATION — EDIT THIS BLOCK FOR EACH INDIVIDUAL SET FOLDER
+     * =========================================================================
+     */
+    const CONFIG = {
+      title: "Custom LEGO Build",       // Set name displayed in the top bar
+      subtitle: "Building Instructions", // Optional small subtitle
+      totalPages: 6,                     // Total number of Page_(N).png files
+      folder: "",                        // "" if images are in the same folder as index.html, or e.g. "pages/"
+      filePrefix: "Page_(",              // Produces Page_(1).png, Page_(2).png, etc.
+      fileSuffix: ").png"
+    };
+
+    // =========================================================================
+    //  STATE
+    // =========================================================================
+    const state = {
+      mode: 'real',         // 'real' | 'demo' | 'local'
+      totalPages: CONFIG.totalPages,
+      currentPage: 1,
+      localUrls: [],
+      zoom: 1,
+      minZoom: 1,
+      maxZoom: 3.5,
+      zoomStep: 0.5,
+      panX: 0,
+      panY: 0,
+      isPanning: false,
+      panStartX: 0,
+      panStartY: 0,
+      lightStage: false,
+      lastDirection: 'fade',
+      preloadCache: new Map(),
+    };
+
+    // Per-URL localStorage key so each set folder saves progress independently
+    const STORAGE_KEY = `lego_page_${window.location.pathname}`;
+
+    // =========================================================================
+    //  DOM ELEMENTS
+    // =========================================================================
+    const els = {
+      topProgressBar: document.getElementById('top-progress-bar'),
+      headerTitle: document.getElementById('header-title'),
+      headerSubtitle: document.getElementById('header-subtitle'),
+      localTestWrap: document.getElementById('local-test-wrap'),
+      btnTestPngs: document.getElementById('btn-test-pngs'),
+      inputLocalPngs: document.getElementById('input-local-pngs'),
+
+      btnZoomOut: document.getElementById('btn-zoom-out'),
+      btnZoomReset: document.getElementById('btn-zoom-reset'),
+      btnZoomIn: document.getElementById('btn-zoom-in'),
+      btnStageBg: document.getElementById('btn-stage-bg'),
+      iconSun: document.getElementById('icon-sun'),
+      iconMoon: document.getElementById('icon-moon'),
+      btnFullscreen: document.getElementById('btn-fullscreen'),
+      iconFsEnter: document.getElementById('icon-fs-enter'),
+      iconFsExit: document.getElementById('icon-fs-exit'),
+
+      viewerStage: document.getElementById('viewer-stage'),
+      viewport: document.getElementById('viewport'),
+      panZoomLayer: document.getElementById('pan-zoom-layer'),
+      pageLoading: document.getElementById('page-loading'),
+      pageFrame: document.getElementById('page-frame'),
+      pageError: document.getElementById('page-error'),
+      errorFilename: document.getElementById('error-filename'),
+      btnRetry: document.getElementById('btn-retry'),
+
+      btnPrev: document.getElementById('btn-prev'),
+      btnNext: document.getElementById('btn-next'),
+      pageInput: document.getElementById('page-input'),
+      totalPagesLabel: document.getElementById('total-pages-label'),
+      pageScrubber: document.getElementById('page-scrubber'),
+      scrubberEndLabel: document.getElementById('scrubber-end-label'),
+      toast: document.getElementById('toast'),
+    };
+
+    // =========================================================================
+    //  HELPERS
+    // =========================================================================
+    function buildImagePath(pageNum) {
+      if (state.mode === 'local') {
+        return state.localUrls[pageNum - 1] || '';
+      }
+      const cleanFolder = CONFIG.folder ? CONFIG.folder.replace(/\/+$/, '') + '/' : '';
+      return `${cleanFolder}${CONFIG.filePrefix}${pageNum}${CONFIG.fileSuffix}`;
+    }
+
+    function saveProgress(pageNum) {
+      if (state.mode === 'local') return;
+      try {
+        localStorage.setItem(STORAGE_KEY, String(pageNum));
+      } catch (e) {}
+    }
+
+    function loadSavedProgress(maxPages) {
+      try {
+        const saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+        if (!isNaN(saved) && saved >= 1 && saved <= maxPages) {
+          return saved;
+        }
+      } catch (e) {}
+      return 1;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.remove('opacity-0', 'translate-y-2');
+      els.toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.remove('opacity-100', 'translate-y-0');
+        els.toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    // =========================================================================
+    //  6-STEP VECTOR SVG DEMO (FALLBACK ONLY WHEN Page_(1).png IS NOT FOUND)
+    // =========================================================================
+    const DEMO_STEPS = [
+      {
+        label: "Place the Base Plate",
+        parts: [{ qty: "1x", name: "4×4 Slate Plate", color: "#334155" }],
+        art: `
+          <rect x="230" y="400" width="340" height="22" rx="6" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+          <rect x="260" y="388" width="28" height="12" rx="3" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+          <rect x="336" y="388" width="28" height="12" rx="3" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+          <rect x="436" y="388" width="28" height="12" rx="3" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+          <rect x="512" y="388" width="28" height="12" rx="3" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+          <path d="M400 295 L400 360 M386 346 L400 362 L414 346" stroke="#f5c542" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        `
+      },
+      {
+        label: "Stack the Center Core",
+        parts: [{ qty: "1x", name: "2×2 Red Brick", color: "#dc2626" }],
+        art: `
+          <rect x="230" y="405" width="340" height="20" rx="6" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+          <g transform="translate(340, 336)">
+            <rect x="0" y="14" width="120" height="54" rx="6" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+            <rect x="16" y="2" width="30" height="12" rx="3" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+            <rect x="74" y="2" width="30" height="12" rx="3" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+          </g>
+        `
+      },
+      {
+        label: "Add the Lower Wings",
+        parts: [{ qty: "2x", name: "2×2 Red Brick", color: "#dc2626" }],
+        art: `
+          <rect x="230" y="410" width="340" height="18" rx="6" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+          <rect x="340" y="356" width="120" height="54" rx="6" fill="#b91c1c" stroke="#7f1d1d" stroke-width="3"/>
+          <rect x="275" y="302" width="120" height="54" rx="6" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+          <rect x="405" y="302" width="120" height="54" rx="6" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+        `
+      },
+      {
+        label: "Lock the Middle Layer",
+        parts: [{ qty: "1x", name: "2×6 Red Brick", color: "#dc2626" }],
+        art: `
+          <rect x="230" y="415" width="340" height="18" rx="6" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+          <rect x="340" y="362" width="120" height="52" rx="6" fill="#b91c1c" stroke="#7f1d1d" stroke-width="3"/>
+          <rect x="275" y="310" width="250" height="52" rx="6" fill="#b91c1c" stroke="#7f1d1d" stroke-width="3"/>
+          <rect x="225" y="256" width="350" height="54" rx="6" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+        `
+      },
+      {
+        label: "Attach the Curved Tops",
+        parts: [{ qty: "2x", name: "2×2 Arch Slope", color: "#ef4444" }],
+        art: `
+          <rect x="230" y="420" width="340" height="16" rx="6" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+          <rect x="340" y="368" width="120" height="52" rx="6" fill="#b91c1c" stroke="#7f1d1d" stroke-width="3"/>
+          <rect x="275" y="316" width="250" height="52" rx="6" fill="#b91c1c" stroke="#7f1d1d" stroke-width="3"/>
+          <rect x="225" y="264" width="350" height="52" rx="6" fill="#b91c1c" stroke="#7f1d1d" stroke-width="3"/>
+          <path d="M245 264 L245 230 Q245 204 277 204 L348 204 Q380 204 380 230 L380 264 Z" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+          <path d="M420 264 L420 230 Q420 204 452 204 L523 204 Q555 204 555 230 L555 264 Z" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+        `
+      },
+      {
+        label: "Finish with the Golden Center Stud",
+        parts: [{ qty: "1x", name: "1×1 Gold Stud", color: "#f5c542" }],
+        art: `
+          <rect x="230" y="420" width="340" height="16" rx="6" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+          <rect x="340" y="368" width="120" height="52" rx="6" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+          <rect x="275" y="316" width="250" height="52" rx="6" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+          <rect x="225" y="264" width="350" height="52" rx="6" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+          <path d="M245 264 L245 230 Q245 204 277 204 L348 204 Q380 204 380 230 L380 264 Z" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+          <path d="M420 264 L420 230 Q420 204 452 204 L523 204 Q555 204 555 230 L555 264 Z" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+          <circle cx="400" cy="306" r="28" fill="#f5c542" stroke="#b45309" stroke-width="3.5"/>
+          <path d="M400 289 L404 299 L415 300 L407 308 L409 319 L400 313 L391 319 L393 308 L385 300 L396 299 Z" fill="#ffffff"/>
+        `
+      }
+    ];
+
+    function buildDemoSvg(pageNum) {
+      const step = DEMO_STEPS[pageNum - 1] || DEMO_STEPS[0];
+      const partsMarkup = step.parts.map((p, i) => `
+        <rect x="8" y="${10 + i * 32}" width="26" height="15" rx="3" fill="${p.color}" stroke="#0f172a" stroke-width="1.6"/>
+        <text x="44" y="${22 + i * 32}" font-family="Inter, sans-serif" font-size="13" font-weight="800" fill="#0f172a">${p.qty}</text>
+        <text x="68" y="${22 + i * 32}" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#475569">${p.name}</text>
+      `).join('');
+
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" class="block w-full h-full bg-[#f8fafc]">
+          <rect width="800" height="560" fill="#f8fafc"/>
+          <rect x="16" y="16" width="768" height="528" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+          <text x="44" y="86" font-family="Inter, sans-serif" font-size="54" font-weight="800" fill="#0f172a">${pageNum}</text>
+          <text x="46" y="112" font-family="Inter, sans-serif" font-size="15" font-weight="600" fill="#64748b">${step.label}</text>
+          <g transform="translate(532, 36)">
+            <rect x="0" y="0" width="228" height="68" rx="14" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2"/>
+            <text x="14" y="18" font-family="Inter, sans-serif" font-size="10" font-weight="700" letter-spacing="1" fill="#2563eb">PARTS NEEDED</text>
+            <g transform="translate(8, 22)">${partsMarkup}</g>
+          </g>
+          ${step.art}
+          <text x="44" y="524" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#94a3b8">SAMPLE PREVIEW · ADD Page_(1).png TO REPLACE</text>
+          <text x="756" y="524" text-anchor="end" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#64748b">${pageNum}</text>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    //  VIEWER RENDERING, PRELOADING, ZOOM & PAN
+    // =========================================================================
+    function applyZoomPan() {
+      els.panZoomLayer.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0) scale(${state.zoom})`;
+      els.btnZoomReset.textContent = `${Math.round(state.zoom * 100)}%`;
+      els.btnZoomOut.disabled = state.zoom <= state.minZoom;
+      els.btnZoomIn.disabled = state.zoom >= state.maxZoom;
+
+      if (state.zoom > 1.01) {
+        els.viewport.classList.add('can-pan');
+      } else {
+        els.viewport.classList.remove('can-pan', 'is-panning');
+      }
+    }
+
+    function setZoom(nextZoom) {
+      const clamped = Math.max(state.minZoom, Math.min(state.maxZoom, Math.round(nextZoom * 100) / 100));
+      state.zoom = clamped;
+      if (state.zoom <= 1.01) {
+        state.panX = 0;
+        state.panY = 0;
+      }
+      applyZoomPan();
+    }
+
+    function updateControlsUI() {
+      const cur = state.currentPage;
+      const total = state.totalPages;
+
+      els.pageInput.value = cur;
+      els.pageInput.max = total;
+      els.totalPagesLabel.textContent = total;
+      els.pageScrubber.max = total;
+      els.pageScrubber.value = cur;
+      els.scrubberEndLabel.textContent = total;
+
+      const pct = total > 1 ? ((cur - 1) / (total - 1)) * 100 : 100;
+      els.topProgressBar.style.width = `${Math.max(4, pct)}%`;
+
+      els.btnPrev.disabled = cur <= 1;
+      els.btnNext.disabled = cur >= total;
+
+      applyZoomPan();
+    }
+
+    function applyPageAnimation() {
+      els.pageFrame.classList.remove('anim-next', 'anim-prev', 'anim-fade');
+      void els.pageFrame.offsetWidth;
+      if (state.lastDirection === 'next') els.pageFrame.classList.add('anim-next');
+      else if (state.lastDirection === 'prev') els.pageFrame.classList.add('anim-prev');
+      else els.pageFrame.classList.add('anim-fade');
+    }
+
+    function getAvailableStageSize() {
+      const rect = els.viewport.getBoundingClientRect();
+      const padX = window.innerWidth >= 1024 ? 192 : (window.innerWidth >= 640 ? 160 : 112);
+      const padY = window.innerWidth >= 640 ? 40 : 24;
+      return {
+        width: Math.max(200, rect.width - padX),
+        height: Math.max(200, rect.height - padY),
+      };
+    }
+
+    function preloadAdjacentPages(pageNum) {
+      if (state.mode === 'demo') return;
+      [pageNum - 1, pageNum + 1].forEach((p) => {
+        if (p >= 1 && p <= state.totalPages) {
+          const url = buildImagePath(p);
+          if (url && !state.preloadCache.has(url)) {
+            const img = new Image();
+            img.src = url;
+            state.preloadCache.set(url, img);
+          }
+        }
+      });
+    }
+
+    function renderCurrentPage() {
+      state.panX = 0;
+      state.panY = 0;
+      updateControlsUI();
+      saveProgress(state.currentPage);
+      els.pageError.classList.add('hidden');
+
+      const avail = getAvailableStageSize();
+
+      if (state.mode === 'demo') {
+        els.pageLoading.classList.add('hidden');
+        els.pageFrame.classList.remove('hidden');
+
+        const aspect = 800 / 560;
+        let w = avail.width;
+        let h = w / aspect;
+        if (h > avail.height) {
+          h = avail.height;
+          w = h * aspect;
+        }
+        const box = document.createElement('div');
+        box.style.width = `${Math.floor(w)}px`;
+        box.style.height = `${Math.floor(h)}px`;
+        box.innerHTML = buildDemoSvg(state.currentPage);
+
+        els.pageFrame.innerHTML = '';
+        els.pageFrame.appendChild(box);
+        applyPageAnimation();
+        return;
+      }
+
+      // Real or Local PNG rendering
+      const url = buildImagePath(state.currentPage);
+      const renderingPage = state.currentPage;
+
+      els.pageLoading.classList.remove('hidden');
+      els.pageLoading.classList.add('flex');
+      els.pageFrame.classList.add('hidden');
+
+      const img = new Image();
+      img.onload = () => {
+        if (state.currentPage !== renderingPage) return;
+
+        const scale = Math.min(avail.width / img.naturalWidth, avail.height / img.naturalHeight);
+        img.style.width = `${Math.floor(img.naturalWidth * scale)}px`;
+        img.style.height = `${Math.floor(img.naturalHeight * scale)}px`;
+        img.className = 'block select-none pointer-events-none';
+        img.alt = `${CONFIG.title} — Page ${state.currentPage}`;
+
+        els.pageLoading.classList.add('hidden');
+        els.pageLoading.classList.remove('flex');
+        els.pageFrame.classList.remove('hidden');
+        els.pageFrame.innerHTML = '';
+        els.pageFrame.appendChild(img);
+        applyPageAnimation();
+        preloadAdjacentPages(state.currentPage);
+      };
+
+      img.onerror = () => {
+        if (state.currentPage !== renderingPage) return;
+        els.pageLoading.classList.add('hidden');
+        els.pageLoading.classList.remove('flex');
+        els.pageFrame.classList.add('hidden');
+        els.errorFilename.textContent = url;
+        els.pageError.classList.remove('hidden');
+      };
+
+      img.src = url;
+    }
+
+    function goToPage(target, direction = 'fade') {
+      const clamped = Math.max(1, Math.min(state.totalPages, target));
+      if (clamped === state.currentPage) {
+        updateControlsUI();
+        return;
+      }
+      state.lastDirection = direction;
+      state.currentPage = clamped;
+      renderCurrentPage();
+    }
+
+    function nextPage() {
+      if (state.currentPage < state.totalPages) {
+        goToPage(state.currentPage + 1, 'next');
+      }
+    }
+
+    function prevPage() {
+      if (state.currentPage > 1) {
+        goToPage(state.currentPage - 1, 'prev');
+      }
+    }
+
+    // =========================================================================
+    //  LOCAL PNG TESTER (Natural sort for Page_(1).png, Page_(2).png, etc.)
+    // =========================================================================
+    function handleLocalFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const files = Array.from(fileList).filter((f) =>
+        f.type.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(f.name)
+      );
+      if (files.length === 0) {
+        showToast('No image files selected.');
+        return;
+      }
+
+      const extractNum = (name) => {
+        const m = name.match(/Page_\((\d+)\)/i);
+        return m ? parseInt(m[1], 10) : null;
+      };
+
+      files.sort((a, b) => {
+        const na = extractNum(a.name);
+        const nb = extractNum(b.name);
+        if (na !== null && nb !== null) return na - nb;
+        return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+      });
+
+      state.localUrls.forEach((u) => URL.revokeObjectURL(u));
+      state.localUrls = files.map((f) => URL.createObjectURL(f));
+      state.preloadCache.clear();
+      state.mode = 'local';
+      state.totalPages = state.localUrls.length;
+      state.currentPage = 1;
+      state.zoom = 1;
+      state.lastDirection = 'fade';
+
+      showToast(`Loaded ${state.totalPages} local pages`);
+      renderCurrentPage();
+    }
+
+    // =========================================================================
+    //  EVENT LISTENERS
+    // =========================================================================
+    els.btnPrev.addEventListener('click', prevPage);
+    els.btnNext.addEventListener('click', nextPage);
+    els.btnRetry.addEventListener('click', renderCurrentPage);
+
+    // Local PNGs input
+    els.btnTestPngs.addEventListener('click', () => els.inputLocalPngs.click());
+    els.inputLocalPngs.addEventListener('change', (e) => {
+      handleLocalFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    // Page Input Jump
+    els.pageInput.addEventListener('change', () => {
+      const val = parseInt(els.pageInput.value, 10);
+      if (!isNaN(val)) goToPage(val, val > state.currentPage ? 'next' : 'prev');
+      else els.pageInput.value = state.currentPage;
+      els.pageInput.blur();
+    });
+    els.pageInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') els.pageInput.dispatchEvent(new Event('change'));
+      e.stopPropagation();
+    });
+
+    // Scrubber
+    els.pageScrubber.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val)) goToPage(val, val > state.currentPage ? 'next' : 'prev');
+    });
+
+    // Zoom Buttons
+    els.btnZoomIn.addEventListener('click', () => setZoom(state.zoom + state.zoomStep));
+    els.btnZoomOut.addEventListener('click', () => setZoom(state.zoom - state.zoomStep));
+    els.btnZoomReset.addEventListener('click', () => setZoom(1));
+
+    // Mouse Wheel Zoom on Stage
+    els.viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      setZoom(state.zoom + delta);
+    }, { passive: false });
+
+    // Double-Click to Zoom In / Out
+    els.viewport.addEventListener('dblclick', () => {
+      setZoom(state.zoom > 1.05 ? 1 : 2);
+    });
+
+    // Mouse Drag-to-Pan when Zoomed
+    els.viewport.addEventListener('mousedown', (e) => {
+      if (state.zoom <= 1.01) return;
+      state.isPanning = true;
+      state.panStartX = e.clientX - state.panX;
+      state.panStartY = e.clientY - state.panY;
+      els.viewport.classList.add('is-panning');
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!state.isPanning) return;
+      state.panX = e.clientX - state.panStartX;
+      state.panY = e.clientY - state.panStartY;
+      applyZoomPan();
+    });
+    window.addEventListener('mouseup', () => {
+      if (!state.isPanning) return;
+      state.isPanning = false;
+      els.viewport.classList.remove('is-panning');
+    });
+
+    // Touch Swipe (at 1x), Drag-to-Pan (when zoomed), and Double-Tap Zoom
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let lastTapTime = 0;
+
+    els.viewport.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      const now = Date.now();
+      if (now - lastTapTime < 280) {
+        setZoom(state.zoom > 1.05 ? 1 : 2);
+        lastTapTime = 0;
+        return;
+      }
+      lastTapTime = now;
+
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+
+      if (state.zoom > 1.01) {
+        state.isPanning = true;
+        state.panStartX = touchStartX - state.panX;
+        state.panStartY = touchStartY - state.panY;
+      }
+    }, { passive: true });
+
+    els.viewport.addEventListener('touchmove', (e) => {
+      if (!state.isPanning || e.touches.length !== 1) return;
+      state.panX = e.touches[0].clientX - state.panStartX;
+      state.panY = e.touches[0].clientY - state.panStartY;
+      applyZoomPan();
+    }, { passive: true });
+
+    els.viewport.addEventListener('touchend', (e) => {
+      if (state.isPanning) {
+        state.isPanning = false;
+        return;
+      }
+      if (state.zoom > 1.01 || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        if (dx < 0) nextPage();
+        else prevPage();
+      }
+    }, { passive: true });
+
+    // Light / Dark Stage Backdrop Toggle
+    els.btnStageBg.addEventListener('click', () => {
+      state.lightStage = !state.lightStage;
+      els.viewerStage.classList.toggle('bg-obsidian-bg', !state.lightStage);
+      els.viewerStage.classList.toggle('bg-slate-200', state.lightStage);
+      els.iconSun.classList.toggle('hidden', state.lightStage);
+      els.iconMoon.classList.toggle('hidden', !state.lightStage);
+    });
+
+    // Fullscreen Toggle
+    els.btnFullscreen.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      const isFs = Boolean(document.fullscreenElement);
+      els.iconFsEnter.classList.toggle('hidden', isFs);
+      els.iconFsExit.classList.toggle('hidden', !isFs);
+    });
+
+    // Keyboard Navigation
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+      if (e.key === 'ArrowRight') { e.preventDefault(); nextPage(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevPage(); }
+      else if (e.key === 'Home') { e.preventDefault(); goToPage(1, 'prev'); }
+      else if (e.key === 'End') { e.preventDefault(); goToPage(state.totalPages, 'next'); }
+      else if (e.key === '+' || e.key === '=') { e.preventDefault(); setZoom(state.zoom + state.zoomStep); }
+      else if (e.key === '-' || e.key === '_') { e.preventDefault(); setZoom(state.zoom - state.zoomStep); }
+      else if (e.key === '0') { e.preventDefault(); setZoom(1); }
+    });
+
+    // Responsive Resize
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        state.lastDirection = 'fade';
+        renderCurrentPage();
+      }, 140);
+    });
+
+    // =========================================================================
+    //  INITIALIZATION — AUTO-DETECT Page_(1).png OR FALLBACK TO DEMO
+    // =========================================================================
+    window.addEventListener('load', () => {
+      document.title = CONFIG.title;
+      els.headerTitle.textContent = CONFIG.title;
+      els.headerSubtitle.textContent = CONFIG.subtitle || '';
+      if (!CONFIG.subtitle) els.headerSubtitle.classList.add('hidden');
+
+      const isGithubPages = window.location.hostname.endsWith('github.io');
+      const firstPageUrl = buildImagePath(1);
+
+      // Probe Page_(1).png first
+      const probe = new Image();
+      probe.onload = () => {
+        // Real PNGs found — run in clean production mode
+        state.mode = 'real';
+        state.totalPages = CONFIG.totalPages;
+        state.currentPage = loadSavedProgress(state.totalPages);
+        renderCurrentPage();
+      };
+
+      probe.onerror = () => {
+        if (isGithubPages) {
+          // On GitHub Pages, never show demo or test button — show exact missing file path
+          state.mode = 'real';
+          state.totalPages = CONFIG.totalPages;
+          state.currentPage = 1;
+          renderCurrentPage();
+        } else {
+          // Local / Preview environment: load 6-step vector demo + show "Test Local PNGs"
+          state.mode = 'demo';
+          state.totalPages = DEMO_STEPS.length;
+          state.currentPage = 1;
+          els.localTestWrap.classList.remove('hidden');
+          els.localTestWrap.classList.add('flex');
+          renderCurrentPage();
+        }
+      };
+
+      probe.src = firstPageUrl;
+    });
+  </script>
+</body>
+</html>
